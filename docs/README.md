@@ -6,21 +6,20 @@ The PDA is a "QS" model with a built-in barcode scanner and thermal label printe
 
 ## Start here
 
-| File | What's in it |
-|---|---|
-| [architecture.md](architecture.md) | Code layout, screens and navigation, state and saving, conventions |
-| [business-rules.md](business-rules.md) | Validation, tolerance and coverage, batch lookup, request IDs, expiry, search filters |
-| [server-api.md](server-api.md) | The ERPNext server and its custom `my_app`, every endpoint, error handling, Frappe quirks |
-| [hardware.md](hardware.md) | Vendor SDK facts verified from bytecode, the scanner, the printer, packaging, device quirks |
-| [release-and-updates.md](release-and-updates.md) | Versions, signing, R8, publishing a release, and the in-app self-update |
-| [status.md](status.md) | What's done, what's untested on the device, known gaps and open questions |
+| File                                             | What's in it                                                                                |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| [architecture.md](architecture.md)               | Code layout, screens and navigation, state and saving, conventions                          |
+| [business-rules.md](business-rules.md)           | Validation, tolerance and coverage, batch lookup, request IDs, expiry, search filters       |
+| [server-api.md](server-api.md)                   | The ERPNext server and its custom `my_app`, every endpoint, error handling, Frappe quirks   |
+| [hardware.md](hardware.md)                       | Vendor SDK facts verified from bytecode, the scanner, the printer, packaging, device quirks |
+| [release-and-updates.md](release-and-updates.md) | Versions, signing, R8, publishing a release, and the in-app self-update                     |
+| [status.md](status.md)                           | What's done, what's untested on the device, known gaps and open questions                   |
 
 ## Working on this repo
 
 These are the project owner's standing preferences.
 
 - **Review before committing.** Make each change, summarise it, and leave it uncommitted until the owner has reviewed it. Commit (and push) only when asked.
-- **No Claude attribution** in commit messages: no `Co-Authored-By` line.
 - **Commit style:** a short imperative subject in plain English, then a paragraph on what changed and why, e.g. "Use the stable minify settings for release builds". One commit per reviewed step.
 - **Don't touch the theme files:** `app/src/main/java/bg/butcher/pda/ui/theme/Color.kt`, `Theme.kt` and `Type.kt`, and `res/values*/themes.xml` and `colors.xml`. That includes tidy-ups such as removing the unused contrast schemes or changing the `dynamicColor` default. Ask before adding files next to them; `StatusColors.kt` and `Previews.kt` were added with approval.
 - **Say what's been tested.** Report whether a change was built, unit-tested or tried on the PDA, and give device test steps for anything that touches the scanner, printer or server.
