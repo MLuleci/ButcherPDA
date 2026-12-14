@@ -13,7 +13,7 @@ import bg.butcher.pda.R
 import bg.butcher.pda.data.ApkProblem
 import bg.butcher.pda.data.AvailableUpdate
 import bg.butcher.pda.data.DEFAULT_LABEL_HEIGHT_MM
-import bg.butcher.pda.data.PaperSize
+import bg.butcher.pda.data.defaultPaperWidth
 import bg.butcher.pda.data.PaperType
 import bg.butcher.pda.data.PdaSettings
 import bg.butcher.pda.data.SettingsRepository
@@ -21,6 +21,7 @@ import bg.butcher.pda.data.UpdateRepository
 import bg.butcher.pda.data.normaliseApiKey
 import bg.butcher.pda.data.normaliseBaseUrl
 import bg.butcher.pda.data.normaliseLabelHeight
+import bg.butcher.pda.data.normalisePaperWidth
 import bg.butcher.pda.hardware.FakeLabelPrinter
 import bg.butcher.pda.hardware.LabelPrinter
 import bg.butcher.pda.ui.state.JobSlot
@@ -50,13 +51,13 @@ data class SettingsUiState(
     val isDirty: Boolean = false,
     val baseUrl: SettingState = SettingState(),
     val apiKey: SettingState = SettingState(),
-    val paperSize: PaperSize = PaperSize.MM_80,
+    val paperWidth: SettingState = paperWidthState(defaultPaperWidth(PaperType.LABELS).toString(), PaperType.LABELS),
     val labelHeight: SettingState = labelHeightState(DEFAULT_LABEL_HEIGHT_MM.toString(), PaperType.LABELS),
     val paperType: PaperType = PaperType.LABELS,
     val update: UpdateState = UpdateState.Idle,
 ) {
     val canSave: Boolean
-        get() = isLoaded && isDirty && baseUrl.isValid && apiKey.isValid && labelHeight.isValid
+        get() = isLoaded && isDirty && baseUrl.isValid && apiKey.isValid && paperWidth.isValid && labelHeight.isValid
 }
 
 sealed interface UpdateState {
@@ -82,6 +83,9 @@ sealed interface SettingsUiEffect {
 private fun baseUrlState(url: String) = SettingState(url, normaliseBaseUrl(url) != null)
 
 private fun apiKeyState(key: String) = SettingState(key, normaliseApiKey(key) != null)
+
+private fun paperWidthState(mm: String, paperType: PaperType) =
+    SettingState(mm, normalisePaperWidth(mm, paperType) != null)
 
 private fun labelHeightState(mm: String, paperType: PaperType) =
     SettingState(mm, normaliseLabelHeight(mm, paperType) != null)
@@ -110,7 +114,7 @@ class SettingsViewModel(
                         isLoaded = true,
                         baseUrl = baseUrlState(settings.baseUrl),
                         apiKey = apiKeyState(settings.apiKey),
-                        paperSize = settings.paperSize,
+                        paperWidth = paperWidthState(settings.paperWidthMm.toString(), settings.paperType),
                         labelHeight = labelHeightState(settings.labelHeightMm.toString(), settings.paperType),
                         paperType = settings.paperType,
                     )
@@ -127,14 +131,19 @@ class SettingsViewModel(
         _uiState.update { it.copy(isDirty = true, apiKey = apiKeyState(key)) }
     }
 
-    fun setPaperSize(size: PaperSize) {
-        _uiState.update { it.copy(isDirty = true, paperSize = size) }
+    fun setPaperWidth(mm: String) {
+        _uiState.update { it.copy(isDirty = true, paperWidth = paperWidthState(mm, it.paperType)) }
     }
 
     fun setPaperType(type: PaperType) {
-        // A roll needs a taller label, so the height is checked again
+        // Both ranges depend on it: a roll needs a taller label, and a label's liner takes up some of the bay
         _uiState.update {
-            it.copy(isDirty = true, paperType = type, labelHeight = labelHeightState(it.labelHeight.value, type))
+            it.copy(
+                isDirty = true,
+                paperType = type,
+                paperWidth = paperWidthState(it.paperWidth.value, type),
+                labelHeight = labelHeightState(it.labelHeight.value, type),
+            )
         }
     }
 
@@ -147,11 +156,12 @@ class SettingsViewModel(
         if (!state.canSave) return
         val baseUrl = normaliseBaseUrl(state.baseUrl.value) ?: return
         val apiKey = normaliseApiKey(state.apiKey.value) ?: return
+        val paperWidth = normalisePaperWidth(state.paperWidth.value, state.paperType) ?: return
         val labelHeight = normaliseLabelHeight(state.labelHeight.value, state.paperType) ?: return
         _uiState.update { it.copy(isDirty = false) }
         viewModelScope.launch {
             try {
-                settingsRepository.update(PdaSettings(baseUrl.toString(), apiKey, state.paperSize, labelHeight, state.paperType))
+                settingsRepository.update(PdaSettings(baseUrl.toString(), apiKey, paperWidth, labelHeight, state.paperType))
                 _uiState.update {
                     if (it.isDirty) it else it.copy(baseUrl = baseUrlState(baseUrl.toString()), apiKey = apiKeyState(apiKey))
                 }

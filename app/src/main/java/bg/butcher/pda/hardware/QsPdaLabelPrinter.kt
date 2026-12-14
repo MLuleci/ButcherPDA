@@ -43,15 +43,15 @@ class QsPdaLabelPrinter(
         // On a plain roll the bitmap is the whole label, instead of the printer feeding to the gap
         val continuous = current.paperType == PaperType.CONTINUOUS
         val bitmap = withContext(Dispatchers.Default) {
-            val paper = current.paperSize
+            val area = printArea(current.paperWidthMm, current.paperType)
             val rows = labelRows(current.labelHeightMm, current.paperType)
-            renderLabel(label, captions, url, printArea(paper.widthMm), rows, paper.maxQrPx)
+            renderLabel(label, captions, url, area, rows)
         }
         return send(bitmap, continuous)
     }
 
     /**
-     * The full width of the head, whatever the paper size, at the label height and paper type in Settings, so it
+     * The full width of the head, whatever the paper width, at the label height and paper type in Settings, so it
      * shows where a label's picture would fall.
      */
     override suspend fun printCalibration(): Result<Unit> {

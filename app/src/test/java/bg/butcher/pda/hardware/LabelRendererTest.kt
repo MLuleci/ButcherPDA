@@ -1,9 +1,9 @@
 package bg.butcher.pda.hardware
 
 import bg.butcher.pda.data.DEFAULT_LABEL_HEIGHT_MM
-import bg.butcher.pda.data.PaperSize
 import bg.butcher.pda.data.PaperType
 import bg.butcher.pda.data.labelHeightRange
+import bg.butcher.pda.data.paperWidthRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,23 +13,32 @@ class LabelRendererTest {
     private val datesWidth = 160
 
     @Test
-    fun qrCode_staysLargeOnBothPaperSizes() {
+    fun qrCode_staysLargeAtEveryPaperWidth() {
         PaperType.entries.forEach { type ->
             // The shortest label allowed, too
             listOf(DEFAULT_LABEL_HEIGHT_MM, labelHeightRange(type).first).forEach { mm ->
-                PaperSize.entries.forEach { paper ->
-                    val size = qrSize(printArea(paper.widthMm).width, labelRows(mm, type), datesWidth, paper.maxQrPx)
-                    assertTrue("$paper $type at $mm mm gives a $size px QR code", size >= MIN_QR_SIZE)
+                for (width in paperWidthRange(type)) {
+                    val size = qrSize(printArea(width, type).width, labelRows(mm, type), datesWidth)
+                    assertTrue("$type $width x $mm mm gives a $size px QR code", size >= MIN_QR_SIZE)
                 }
             }
         }
     }
 
     @Test
+    fun paperWidth_justBelowTheRangeIsTooNarrowForTheQrCode() {
+        PaperType.entries.forEach { type ->
+            val width = paperWidthRange(type).first - 1
+            val size = qrSize(printArea(width, type).width, labelRows(DEFAULT_LABEL_HEIGHT_MM, type), datesWidth)
+            assertTrue("$type at $width mm gives a $size px QR code", size < MIN_QR_SIZE)
+        }
+    }
+
+    @Test
     fun qrCode_fillsTheHeightWhenThereIsRoom() {
-        // 80 x 40 mm: limited by the height, not by the dates
+        // 78 x 40 mm: limited by the height, not by the dates or the text beside it
         val rows = labelRows(40, PaperType.LABELS)
-        val size = qrSize(printArea(PaperSize.MM_80.widthMm).width, rows, datesWidth)
+        val size = qrSize(printArea(78, PaperType.LABELS).width, rows, datesWidth)
 
         assertEquals(rows.label, size)
     }
@@ -77,29 +86,41 @@ class LabelRendererTest {
     }
 
     @Test
-    fun qrCode_isCappedOn58mmSoTheTextHasRoom() {
-        val paper = PaperSize.MM_58
-        val rows = labelRows(DEFAULT_LABEL_HEIGHT_MM, PaperType.LABELS)
-        val size = qrSize(printArea(paper.widthMm).width, rows, datesWidth, paper.maxQrPx)
+    fun qrCode_leavesTheTextRoomOn58mm() {
+        // Tall enough not to limit it; about the 180 px that used to be a fixed cap on 58 mm
+        val rows = labelRows(DEFAULT_LABEL_HEIGHT_MM, PaperType.CONTINUOUS)
+        val size = qrSize(printArea(58, PaperType.CONTINUOUS).width, rows, datesWidth)
 
-        assertEquals(paper.maxQrPx, size)
-        assertTrue("$size px", size >= MIN_QR_SIZE)
+        assertTrue("$size px", size in 176..184)
+        assertTrue("$size px", size < rows.label)
     }
 
     @Test
-    fun printArea_80mmIsTheWholeHead() {
-        assertEquals(PrintArea(0, HEAD_DOTS), printArea(80))
+    fun printArea_widestPaperIsTheWholeHead() {
+        PaperType.entries.forEach { type ->
+            assertEquals("$type", PrintArea(0, HEAD_DOTS), printArea(paperWidthRange(type).last, type))
+        }
     }
 
     @Test
     fun printArea_58mmStartsAtTheRollsLeftEdge() {
         // Measured with the test ruler: the roll, pushed right, starts at about 17 mm on the 71 mm picture
-        val area = printArea(58)
+        val area = printArea(58, PaperType.CONTINUOUS)
 
         assertEquals(HEAD_DOTS, area.right)
         val paperEdgeMm = area.left / DOTS_PER_MM.toDouble() - 1
         assertTrue("$paperEdgeMm mm", paperEdgeMm in 17.0..18.0)
         // 53 mm of label to print on, against 46 mm when the picture was 384 dots, centred
         assertTrue("${area.width} dots", area.width >= 52 * DOTS_PER_MM)
+    }
+
+    @Test
+    fun printArea_labelStartsFurtherLeftOnItsLiner() {
+        // 1 mm of liner to the right of the label, so its left edge is 1 mm further left than a plain roll's
+        val label = printArea(58, PaperType.LABELS)
+        val roll = printArea(58, PaperType.CONTINUOUS)
+
+        assertEquals(roll.left - DOTS_PER_MM, label.left)
+        assertEquals(HEAD_DOTS, label.right)
     }
 }

@@ -114,14 +114,12 @@
         <item quantity="one">Expires in %1$d day</item>
         <item quantity="other">Expires in %1$d days</item>
     </plurals>
-    <string name="paper_size_label">Label paper</string>
-    <string name="paper_80mm">80 mm</string>
-    <string name="paper_58mm">58 mm</string>
+    <string name="paper_width_label">Label width</string>
     <string name="paper_type_label">Paper type</string>
     <string name="paper_type_labels">Labels with gaps</string>
     <string name="paper_type_continuous">Continuous roll</string>
     <string name="label_height_label">Label height</string>
-    <string name="invalid_label_height">Enter a whole number from %1$d to %2$d.</string>
+    <string name="invalid_whole_number">Enter a whole number from %1$d to %2$d.</string>
     <string name="settings_saved">Settings saved</string>
     <string name="settings_save_failed">Couldn\'t save the settings. Try again.</string>
     <string name="calibration_print">Print test ruler</string>

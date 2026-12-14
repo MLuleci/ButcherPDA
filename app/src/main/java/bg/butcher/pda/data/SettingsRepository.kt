@@ -18,15 +18,6 @@ import java.io.IOException
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 /**
- * The roll's width. Where it lands under the head comes from `printArea`, as the roll sits against the bay's right
- * edge. On 58 mm the QR code is capped, so the text beside it has more room.
- */
-enum class PaperSize(val widthMm: Int, val maxQrPx: Int) {
-    MM_80(80, Int.MAX_VALUE),
-    MM_58(58, 180),
-}
-
-/**
  * Die-cut labels, where the printer feeds to the gap after each label, or a plain roll. Feeding to the gap on a
  * plain roll runs out a long length of blank paper, since there's no gap to find.
  */
@@ -43,13 +34,31 @@ fun labelHeightRange(paperType: PaperType): IntRange = when (paperType) {
     PaperType.CONTINUOUS -> 35..150
 }
 
+/**
+ * For labels, the label's width without its liner; for a plain roll, the roll's width. Where it lands under the head
+ * comes from `printArea`. Below the minimum the QR code can't reach `MIN_QR_SIZE` beside the text; a label starts
+ * 1 mm further left, on its liner, so it can be 1 mm narrower. Above 78 mm a label's liner no longer fits the 80 mm
+ * bay.
+ */
+fun paperWidthRange(paperType: PaperType): IntRange = when (paperType) {
+    PaperType.LABELS -> 53..78
+    PaperType.CONTINUOUS -> 54..80
+}
+
+/** The widest paper that fits, which uses the whole head. */
+fun defaultPaperWidth(paperType: PaperType): Int = paperWidthRange(paperType).last
+
 data class PdaSettings(
     val baseUrl: String = "",
     val apiKey: String = "",
-    val paperSize: PaperSize = PaperSize.MM_80,
+    val paperWidthMm: Int = defaultPaperWidth(PaperType.LABELS),
     val labelHeightMm: Int = DEFAULT_LABEL_HEIGHT_MM,
     val paperType: PaperType = PaperType.LABELS,
 )
+
+/** A whole number of millimetres within [paperWidthRange]. */
+fun normalisePaperWidth(input: String, paperType: PaperType): Int? =
+    input.trim().toIntOrNull()?.takeIf { it in paperWidthRange(paperType) }
 
 /** A whole number of millimetres within [labelHeightRange]. */
 fun normaliseLabelHeight(input: String, paperType: PaperType): Int? =
@@ -72,7 +81,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     private object Keys {
         val BASE_URL = stringPreferencesKey("base_url")
         val API_KEY = stringPreferencesKey("api_key")
-        val PAPER_SIZE = stringPreferencesKey("paper_size")
+        val PAPER_WIDTH = intPreferencesKey("paper_width_mm")
         val LABEL_HEIGHT = intPreferencesKey("label_height_mm")
         val PAPER_TYPE = stringPreferencesKey("paper_type")
     }
@@ -84,7 +93,8 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             PdaSettings(
                 baseUrl = p[Keys.BASE_URL].orEmpty(),
                 apiKey = p[Keys.API_KEY].orEmpty(),
-                paperSize = PaperSize.entries.firstOrNull { it.name == p[Keys.PAPER_SIZE] } ?: PaperSize.MM_80,
+                paperWidthMm = p[Keys.PAPER_WIDTH]?.takeIf { it in paperWidthRange(paperType) }
+                    ?: defaultPaperWidth(paperType),
                 labelHeightMm = p[Keys.LABEL_HEIGHT]?.takeIf { it in labelHeightRange(paperType) }
                     ?: DEFAULT_LABEL_HEIGHT_MM,
                 paperType = paperType,
@@ -95,7 +105,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { p ->
             p[Keys.BASE_URL] = settings.baseUrl
             p[Keys.API_KEY] = settings.apiKey
-            p[Keys.PAPER_SIZE] = settings.paperSize.name
+            p[Keys.PAPER_WIDTH] = settings.paperWidthMm
             p[Keys.LABEL_HEIGHT] = settings.labelHeightMm
             p[Keys.PAPER_TYPE] = settings.paperType.name
         }

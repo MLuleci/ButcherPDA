@@ -44,6 +44,9 @@ private const val MAX_TEXT_SIZE = 28f
 private const val MIN_TEXT_SIZE = 20f
 // About 18 mm, which a phone or the PDA reads at arm's length
 const val MIN_QR_SIZE = 18 * DOTS_PER_MM
+// Kept for the text beside the QR code, so the name and batch number aren't cut short just to grow the code. On
+// 58 mm plain paper this leaves the code about 180 px, as when that was a fixed cap
+private const val MIN_TEXT_WIDTH = 29 * DOTS_PER_MM
 
 /** One-letter captions in the app's language, to tell the two dates apart. */
 data class LabelCaptions(val produced: String, val expires: String)
@@ -122,15 +125,15 @@ fun labelRows(labelHeightMm: Int, paperType: PaperType): LabelRows = when (paper
 }
 
 /**
- * The most the QR code's side can be: what's left beside the dates at their smallest, up to the label's [rows]
- * and [maxSize]. [datesWidth] is the widest of the lines that must print whole.
+ * The most the QR code's side can be: what's left beside the text, up to the label's [rows]. The text keeps
+ * [MIN_TEXT_WIDTH], or more if [datesWidth], the widest of the lines that must print whole, needs it.
  */
-fun qrSize(width: Int, rows: LabelRows, datesWidth: Int, maxSize: Int = Int.MAX_VALUE): Int =
-    minOf(rows.label, width - GAP - datesWidth, maxSize).coerceAtLeast(0)
+fun qrSize(width: Int, rows: LabelRows, datesWidth: Int): Int =
+    minOf(rows.label, width - GAP - maxOf(datesWidth, MIN_TEXT_WIDTH)).coerceAtLeast(0)
 
 /**
  * The whole label as one bitmap, so it prints as one job with one feed, and Cyrillic needs no printer font.
- * The QR code is as large as the label allows on the left, up to [maxQrSize], at the top. The quantity and both
+ * The QR code is as large as the label allows on the left ([qrSize]), at the top. The quantity and both
  * dates always print whole beside it, at the largest size that fits; the product name, batch number and Stock
  * Entry ID may be cut short. Below the label's [rows], the bitmap is blank.
  *
@@ -143,7 +146,6 @@ fun renderLabel(
     qrContent: String?,
     area: PrintArea,
     rows: LabelRows,
-    maxQrSize: Int = Int.MAX_VALUE,
 ): Bitmap {
     val width = area.width
     val contentHeight = rows.label
@@ -154,9 +156,9 @@ fun renderLabel(
     )
 
     // Room for the dates at their smallest comes first; LabelRendererTest checks the QR code still clears
-    // MIN_QR_SIZE on both paper sizes
+    // MIN_QR_SIZE at every paper width
     val qr = qrContent
-        ?.let { qrSize(width, rows, widest(wholeLines, MIN_TEXT_SIZE), maxQrSize) }
+        ?.let { qrSize(width, rows, widest(wholeLines, MIN_TEXT_SIZE)) }
         ?.takeIf { it > 0 }
         ?.let { qrBitmap(qrContent, it) }
     val textLeft = qr?.let { it.width + GAP } ?: 0
