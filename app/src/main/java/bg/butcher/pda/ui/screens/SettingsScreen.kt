@@ -41,9 +41,9 @@ import androidx.compose.ui.unit.dp
 import bg.butcher.pda.BuildConfig
 import bg.butcher.pda.R
 import bg.butcher.pda.data.AvailableUpdate
-import bg.butcher.pda.data.PaperSize
 import bg.butcher.pda.data.PaperType
 import bg.butcher.pda.data.labelHeightRange
+import bg.butcher.pda.data.paperWidthRange
 import bg.butcher.pda.ui.components.SubmitButton
 import bg.butcher.pda.ui.theme.PreviewTheme
 import bg.butcher.pda.ui.theme.ThemePreviews
@@ -86,12 +86,6 @@ fun ValidatedTextField(
             imeAction = ImeAction.Done
         )
     )
-}
-
-@StringRes
-private fun PaperSize.label(): Int = when (this) {
-    PaperSize.MM_80 -> R.string.paper_80mm
-    PaperSize.MM_58 -> R.string.paper_58mm
 }
 
 @StringRes
@@ -194,7 +188,7 @@ fun SettingsScreen(
     uiState: SettingsUiState,
     onBaseUrlChange: (String) -> Unit,
     onApiKeyChange: (String) -> Unit,
-    onPaperSizeChange: (PaperSize) -> Unit,
+    onPaperWidthChange: (String) -> Unit,
     onPaperTypeChange: (PaperType) -> Unit,
     onLabelHeightChange: (String) -> Unit,
     onSave: () -> Unit,
@@ -241,13 +235,16 @@ fun SettingsScreen(
                     }
                 },
             )
-            OptionSelect(
-                label = R.string.paper_size_label,
-                options = PaperSize.entries,
-                selected = uiState.paperSize,
-                optionLabel = { it.label() },
-                onSelect = onPaperSizeChange,
+            val widthRange = paperWidthRange(uiState.paperType)
+            ValidatedTextField(
+                label = stringResource(R.string.paper_width_label),
+                error = stringResource(R.string.invalid_whole_number, widthRange.first, widthRange.last),
+                state = uiState.paperWidth,
+                onChanged = onPaperWidthChange,
                 enabled = uiState.isLoaded,
+                keyboardType = KeyboardType.Number,
+                modifier = Modifier.fillMaxWidth(),
+                suffix = stringResource(R.string.millimetres),
             )
             OptionSelect(
                 label = R.string.paper_type_label,
@@ -260,7 +257,7 @@ fun SettingsScreen(
             val heightRange = labelHeightRange(uiState.paperType)
             ValidatedTextField(
                 label = stringResource(R.string.label_height_label),
-                error = stringResource(R.string.invalid_label_height, heightRange.first, heightRange.last),
+                error = stringResource(R.string.invalid_whole_number, heightRange.first, heightRange.last),
                 state = uiState.labelHeight,
                 onChanged = onLabelHeightChange,
                 enabled = uiState.isLoaded,
@@ -301,7 +298,7 @@ private fun SettingsScreenPreview(uiState: SettingsUiState) {
             uiState = uiState,
             onBaseUrlChange = {},
             onApiKeyChange = {},
-            onPaperSizeChange = {},
+            onPaperWidthChange = {},
             onPaperTypeChange = {},
             onLabelHeightChange = {},
             onSave = {},
@@ -321,6 +318,7 @@ private fun SettingsScreen_Preview() {
             isDirty = true,
             baseUrl = SettingState("https://erp.example.bg", isValid = true),
             apiKey = SettingState("key:secret", isValid = true),
+            paperWidth = SettingState("58", isValid = true),
             paperType = PaperType.CONTINUOUS,
             labelHeight = SettingState("40", isValid = true),
         )
@@ -336,6 +334,7 @@ private fun SettingsScreen_Invalid_Preview() {
             isDirty = true,
             baseUrl = SettingState("http://erp.example.bg", isValid = false),
             apiKey = SettingState("key", isValid = false),
+            paperWidth = SettingState("50", isValid = false),
             paperType = PaperType.CONTINUOUS,
             labelHeight = SettingState("30", isValid = false),
         )

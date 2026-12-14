@@ -32,14 +32,14 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun paperSize_defaultsTo80mm() = runTest {
-        assertEquals(PaperSize.MM_80, repository.settings.first().paperSize)
+    fun paperWidth_defaultsToTheWidestLabel() = runTest {
+        assertEquals(78, repository.settings.first().paperWidthMm)
     }
 
     @Test
-    fun paperSize_isSavedWithTheOtherSettings() = runTest {
+    fun paperWidth_isSavedWithTheOtherSettings() = runTest {
         val settings = PdaSettings(
-            "https://erp.example.bg/", "key:secret", PaperSize.MM_58, labelHeightMm = 35, PaperType.CONTINUOUS,
+            "https://erp.example.bg/", "key:secret", paperWidthMm = 58, labelHeightMm = 35, PaperType.CONTINUOUS,
         )
 
         repository.update(settings)
@@ -48,10 +48,14 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun paperSize_unknownValueFallsBackTo80mm() = runTest {
-        dataStore.edit { it[stringPreferencesKey("paper_size")] = "MM_110" }
+    fun paperWidth_tooWideForALabelFallsBackToTheWidest() = runTest {
+        dataStore.edit { it[intPreferencesKey("paper_width_mm")] = 80 }
 
-        assertEquals(PaperSize.MM_80, repository.settings.first().paperSize)
+        assertEquals(78, repository.settings.first().paperWidthMm)
+
+        dataStore.edit { it[stringPreferencesKey("paper_type")] = PaperType.CONTINUOUS.name }
+
+        assertEquals(80, repository.settings.first().paperWidthMm)
     }
 
     @Test

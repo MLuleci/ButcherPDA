@@ -48,6 +48,25 @@ class SettingsValidationTest {
     }
 
     @Test
+    fun normalisePaperWidth_acceptsWholeMillimetresInRange() {
+        val labels = PaperType.LABELS
+        assertEquals(58, normalisePaperWidth(" 58 ", labels))
+        assertEquals(53, normalisePaperWidth("53", labels))
+        assertEquals(78, normalisePaperWidth("78", labels))
+        assertNull(normalisePaperWidth("52", labels))
+        assertNull(normalisePaperWidth("79", labels))
+        assertNull(normalisePaperWidth("58.5", labels))
+        assertNull(normalisePaperWidth("", labels))
+    }
+
+    @Test
+    fun normalisePaperWidth_allowsTheWholeBayForARoll() {
+        assertEquals(80, normalisePaperWidth("80", PaperType.CONTINUOUS))
+        assertNull(normalisePaperWidth("53", PaperType.CONTINUOUS))
+        assertEquals(54, normalisePaperWidth("54", PaperType.CONTINUOUS))
+    }
+
+    @Test
     fun normaliseLabelHeight_acceptsWholeMillimetresInRange() {
         val labels = PaperType.LABELS
         assertEquals(40, normaliseLabelHeight(" 40 ", labels))

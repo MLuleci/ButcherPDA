@@ -150,7 +150,7 @@ fun MainApp(
                     uiState = state,
                     onBaseUrlChange = viewModel::setBaseUrl,
                     onApiKeyChange = viewModel::setApiKey,
-                    onPaperSizeChange = viewModel::setPaperSize,
+                    onPaperWidthChange = viewModel::setPaperWidth,
                     onPaperTypeChange = viewModel::setPaperType,
                     onLabelHeightChange = viewModel::setLabelHeight,
                     onSave = viewModel::save,
