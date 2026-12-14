@@ -16,6 +16,8 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -25,9 +27,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -56,6 +60,7 @@ fun ValidatedTextField(
     modifier: Modifier = Modifier,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     suffix: String? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     val showError = enabled && !state.isValid
     OutlinedTextField(
@@ -65,6 +70,7 @@ fun ValidatedTextField(
         label = { Text(label) },
         placeholder = placeholder?.let { { Text(it) } },
         suffix = suffix?.let { { Text(it) } },
+        trailingIcon = trailingIcon,
         singleLine = true,
         enabled = enabled,
         isError = showError,
@@ -215,6 +221,7 @@ fun SettingsScreen(
                 keyboardType = KeyboardType.Uri,
                 modifier = Modifier.fillMaxWidth(),
             )
+            var apiKeyVisible by rememberSaveable { mutableStateOf(false) }
             ValidatedTextField(
                 label = stringResource(R.string.api_key_label),
                 error = stringResource(R.string.invalid_api_key),
@@ -224,7 +231,15 @@ fun SettingsScreen(
                 placeholder = "api_key:api_secret",
                 keyboardType = KeyboardType.Password,
                 modifier = Modifier.fillMaxWidth(),
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (apiKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { apiKeyVisible = !apiKeyVisible }, enabled = uiState.isLoaded) {
+                        Icon(
+                            painter = painterResource(if (apiKeyVisible) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
+                            contentDescription = stringResource(if (apiKeyVisible) R.string.hide_api_key else R.string.show_api_key),
+                        )
+                    }
+                },
             )
             OptionSelect(
                 label = R.string.paper_size_label,
