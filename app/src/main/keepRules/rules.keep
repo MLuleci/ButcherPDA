@@ -14,6 +14,8 @@
 
 -keep class android.zyapi.** { *; }
 -keep class com.qs.wiget.** { *; }
+-keep class com.qs5501demo.aidl.** { *; }
+-keep class bg.butcher.pda.hardware.QsPdaHardware { *; }
 
 -dontwarn com.google.zxing.**
 -dontwarn com.qs5501demo.aidl.**
