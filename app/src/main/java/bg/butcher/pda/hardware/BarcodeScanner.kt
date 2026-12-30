@@ -70,7 +70,7 @@ class BroadcastBarcodeScanner(private val context: Context) : BarcodeScanner {
                             Log.w(TAG, "Not a scan, no trigger press: $text")
                             return
                         }
-                        noRead?.cancel()
+                        noRead.cancel()
                         trySend(ScanEvent.Code(text))
                     }
                 }

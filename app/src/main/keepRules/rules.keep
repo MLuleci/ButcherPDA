@@ -10,16 +10,19 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+-dontshrink
 
-# Vendor PDA SDK (qspdasdk.jar): JNI binds by name to android.zyapi.CommonApi
--keep class android.zyapi.CommonApi {
-    native <methods>;
-    <init>();
-}
+-keep class android.zyapi.** { *; }
+-keep class com.qs.wiget.** { *; }
+
+-dontwarn com.google.zxing.**
+-dontwarn com.qs5501demo.aidl.**
+-dontwarn javax.lang.model.element.Modifier
+
+# Preserve JNI methods
 -keepclasseswithmembernames class * {
     native <methods>;
 }
-# PrintUtils keeps its state in static fields used by anonymous Handler/Runnable classes
--keep class com.qs.wiget.** { *; }
--dontwarn com.google.zxing.**
--dontwarn com.qs5501demo.aidl.**
+
+# Preserve reflection metadata
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
