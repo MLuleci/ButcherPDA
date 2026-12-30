@@ -70,15 +70,21 @@ class DefaultAppContainer(context: Context): AppContainer {
         if (BuildConfig.USE_FAKE_ERP) FakeErpRepository(latency = 1.seconds) else NetworkErpRepository(service)
     }
 
-    override val labelPrinter: LabelPrinter =
+    override val labelPrinter: LabelPrinter by lazy {
         if (QsPdaHardware.available) {
             QsPdaLabelPrinter(context.applicationContext) { settingsRepository.settings.first() }
         } else {
             FakeLabelPrinter()
         }
+    }
 
-    override val barcodeScanner: BarcodeScanner =
-        if (QsPdaHardware.available) BroadcastBarcodeScanner(context.applicationContext) else FakeBarcodeScanner()
+    override val barcodeScanner: BarcodeScanner by lazy {
+        if (QsPdaHardware.available) {
+            BroadcastBarcodeScanner(context.applicationContext)
+        } else {
+            FakeBarcodeScanner()
+        }
+    }
 
     override val scanFeedback by lazy { ScanFeedback(context.applicationContext) }
 

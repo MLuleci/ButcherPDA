@@ -1,6 +1,6 @@
 package bg.butcher.pda.hardware
 
-import android.app.Application
+import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -27,12 +27,12 @@ object QsPdaHardware {
     }
 
     /** Once per process, on the main thread: a second call leaks a serial port and a reader thread. */
-    fun init(app: Application) {
+    fun init(context: Context) {
         Log.i(TAG, "Build.MODEL = ${Build.MODEL}")
         try {
             // Scans are off until a scanning screen turns them on
             PrintUtils.isCanScan = false
-            PrintUtils.initPrintUtils(app.applicationContext)
+            PrintUtils.initPrintUtils(context)
             // The SDK fails silently when the port is busy, e.g. still held by the previous process
             Log.i(TAG, "Serial port fd = ${PrintUtils.mComFd}")
             Handler(Looper.getMainLooper()).postDelayed({

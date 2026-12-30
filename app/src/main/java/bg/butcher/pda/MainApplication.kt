@@ -19,7 +19,6 @@ class MainApplication: Application() {
 
     override fun onCreate() {
         super.onCreate()
-        QsPdaHardware.init(this)
         container = DefaultAppContainer(this)
         scope.launch {
             container.settingsRepository.settings
